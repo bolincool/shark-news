@@ -46,9 +46,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: pip install anthropic
+      # AI 分類過的影片記錄，留到下次用，只分新影片
+      - uses: actions/cache@v4
+        with:
+          path: tools/output/ai_cats.json
+          key: ai-cats-${{ github.run_id }}
+          restore-keys: ai-cats-
       - name: 產生新聞清單
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PYTHONIOENCODING: utf-8
         run: python tools/build_playlist.py
       - uses: actions/configure-pages@v5
