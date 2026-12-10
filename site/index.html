@@ -154,7 +154,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <script src="videos.js"></script>
 <script>
 // 數據追蹤（GoatCounter，免費、不用 Cookie）：填上帳號名稱才會啟用；在自己電腦 localhost 測試時不會計數
-const GOATCOUNTER='';
+const GOATCOUNTER=location.hostname.endsWith('github.io')?'lazysharkgogo':'';
 if(GOATCOUNTER){const s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.append(s)}
 const track=name=>{try{window.goatcounter&&goatcounter.count&&goatcounter.count({path:name,title:name,event:true})}catch(e){}};
 const NEWS=VIDEOS.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{
