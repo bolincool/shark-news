@@ -1,7 +1,7 @@
 # 用 Claude（Haiku，最便宜的型號）看新聞標題：分類、重要度、標記；沒有金鑰或出錯時，保留關鍵字分類
 # 需要環境變數 ANTHROPIC_API_KEY，和套件：pip install anthropic
 # 分過的影片記在 tools/output/ai_tags.json，下次只分新的，所以每天花費很少
-import json, os, sys
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "output", "ai_tags.json")
@@ -33,7 +33,12 @@ GUIDE = """你是台灣新聞網站的編輯，用一般大眾的角度整理 Yo
    爭議衝突：吵架、互罵、政治攻防、抗議衝突
    意外事件：車禍、火災、墜落、溺水、傷亡事故
    溫馨正向：善行、感人、好消息、成就
-只回傳 JSON。"""
+輸出格式（精簡以省錢）：每則一個字串「編號:分類第一個字＋重要度數字＋標記第一個字（可無或多個）」，
+例如：0:社3意、1:財4、2:生2溫、3:政3爭。每則都要有，不可漏。
+分類第一個字：國政兩財科社生健氣體娛地；標記第一個字：爭意溫。只回傳 JSON。"""
+CODE = {c[0]: c for c in CATS}
+TCODE = {t[0]: t for t in TAGS}
+LINE = re.compile(r"^\s*(\d+)\s*[:：]\s*(\S)([1-5])(.*)$")
 
 
 def _load():
@@ -73,36 +78,36 @@ def classify(vids, log):
         log.append("AI 分類：沒有安裝 anthropic 套件，用關鍵字分類")
         return
     client = anthropic.Anthropic()
-    schema = {"type": "object", "additionalProperties": False, "required": ["items"],
-              "properties": {"items": {"type": "array", "items": {
-                  "type": "object", "additionalProperties": False, "required": ["n", "cat", "imp", "tags"],
-                  "properties": {"n": {"type": "integer"},
-                                 "cat": {"type": "string", "enum": CATS},
-                                 "imp": {"type": "integer", "enum": [1, 2, 3, 4, 5]},
-                                 "tags": {"type": "array", "items": {"type": "string", "enum": TAGS}}}}}}}
+    schema = {"type": "object", "additionalProperties": False, "required": ["r"],
+              "properties": {"r": {"type": "array", "items": {"type": "string"}}}}
     done = tok_in = tok_out = 0
     for i in range(0, len(todo), BATCH):
         part = todo[i:i + BATCH]
         lines = "\n".join("%d. %s" % (k, v["clean"]) for k, v in enumerate(part))
         try:
+            # 分類是簡單工作：關掉思考、用精簡格式回答，花費約為原本的四分之一（2026-12-10 用 200 則實測）
             r = client.messages.create(
-                model=MODEL, max_tokens=12000,
+                model=MODEL, max_tokens=4000,
                 system=GUIDE,
+                thinking={"type": "disabled"},
                 output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-                messages=[{"role": "user", "content": "請整理以下 %d 則標題，每則回傳編號 n、cat、imp、tags：\n%s" % (len(part), lines)}],
+                messages=[{"role": "user", "content": "依序整理以下 %d 則標題，r 陣列每則一個字串：\n%s" % (len(part), lines)}],
             )
             tok_in += r.usage.input_tokens
             tok_out += r.usage.output_tokens
             if r.stop_reason != "end_turn":
                 raise RuntimeError("stop_reason=%s" % r.stop_reason)
             text = next(b.text for b in r.content if b.type == "text")
-            for it in json.loads(text)["items"]:
-                n = it["n"]
-                if 0 <= n < len(part) and it["cat"] in CATS:
-                    d = dict(cat=it["cat"], imp=int(it["imp"]), tags=[t for t in it["tags"] if t in TAGS])
-                    _apply(part[n], d)
-                    cache[part[n]["id"]] = d
-                    done += 1
+            for s in json.loads(text)["r"]:
+                m = LINE.match(s)
+                if not m or int(m.group(1)) >= len(part) or m.group(2) not in CODE:
+                    continue
+                n = int(m.group(1))
+                d = dict(cat=CODE[m.group(2)], imp=int(m.group(3)),
+                         tags=[TCODE[c] for c in dict.fromkeys(m.group(4)) if c in TCODE])
+                _apply(part[n], d)
+                cache[part[n]["id"]] = d
+                done += 1
         except Exception as ex:  # 這一批失敗就保留關鍵字分類，下次再試
             log.append("AI 分類一批失敗（保留關鍵字分類）：%s" % str(ex)[:200])
     _save(cache)
