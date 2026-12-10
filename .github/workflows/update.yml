@@ -20,6 +20,7 @@ on:
     - cron: "57 8 * * *"    # 16:57
     - cron: "37 10 * * *"   # 18:37
     - cron: "57 11 * * *"   # 19:57
+    - cron: "30 13 * * *"   # 21:30 睡前
   workflow_dispatch:        # 可在 Actions 頁面手動按「Run workflow」
   push:
     branches: [main]
