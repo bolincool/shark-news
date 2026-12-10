@@ -11,7 +11,11 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shark News｜吃飯時間的個人新聞台">
 <meta property="og:description" content="電視新聞總在吵？選 10 分鐘，只看你在乎的世界。你的關注，讓社會更溫暖。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2a55'/%3E%3Cpath d='M6 22c5-1 9-6 11-14 2 5 5 9 9 11-6 0-12 1-20 3z' fill='%23fff'/%3E%3Crect x='4' y='25' width='24' height='3' fill='%23c8102e'/%3E%3C/svg%3E">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Shark News">
+<meta property="og:image" content="https://bolincool.github.io/shark-news/icon-512.png">
 <style>
 :root{--navy:#0b2a55;--navy2:#123a70;--red:#c8102e;--ink:#0d2330;--sub:#516a78;--line:#d6e1e7;--bg:#eef3f5;--card:#fff;--chip:#e6eef2;--chipink:#0b2a55;--btnline:#bccdd5;--on:#0b2a55;--soft:#f6f9fb;--accent:#2a64b8;color-scheme:light}
 html[data-theme="dark"]{--red:#e0314b;--ink:#e3ebf1;--sub:#93a8b6;--line:#22364a;--bg:#08121d;--card:#111f2e;--chip:#1b3047;--chipink:#cfe1f1;--btnline:#2c4560;--on:#2f6bc0;--soft:#0e1b29;--accent:#5b95e6;color-scheme:dark}
@@ -21,6 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC
 .wrap{max-width:720px;margin:0 auto;padding:12px 14px calc(80px + env(safe-area-inset-bottom))}
 header{color:var(--ink);border-bottom:3px solid var(--accent);padding:8px 0 12px 2px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .brand{display:flex;align-items:center;gap:8px}
+.logo{width:38px;height:34px;flex:none}
 h1{margin:0;font-size:25px;letter-spacing:.5px;color:var(--chipink)}
 .live{font-size:12px;font-weight:700;background:var(--chip);color:var(--chipink);border-radius:4px;padding:1px 6px}
 .slogan{margin:4px 0 0;font-size:15px}
@@ -84,7 +89,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <div class="wrap">
 <header>
 <div>
-<div class="brand"><h1>Shark News</h1><span class="live">AI個人新聞台</span></div>
+<div class="brand"><svg class="logo" viewBox="10 16 100 88" aria-hidden="true"><rect x="12" y="34" width="96" height="66" rx="16" fill="none" stroke="var(--chipink)" stroke-width="6"/><path d="M44 78C48 58 56 40 66 18c2 22 6 40 12 58z" fill="var(--bg)" stroke="var(--chipink)" stroke-width="6" stroke-linejoin="round"/><g fill="none" stroke="var(--accent)" stroke-linecap="round"><path d="M20 90c14-10 38-16 60-14 10 1 18 5 22 10" stroke-width="6"/><path d="M62 80q-5 5-1 10M68 80q-5 5-1 10M74 80q-5 5-1 10" stroke-width="3"/></g><circle cx="88" cy="84" r="4" fill="var(--chipink)"/></svg><h1>Shark News</h1><span class="live">AI個人新聞台</span></div>
 <p class="slogan">你的關注，讓社會更溫暖</p>
 <p class="today" id="today"></p>
 </div>
@@ -148,6 +153,10 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 </dialog>
 <script src="videos.js"></script>
 <script>
+// 數據追蹤（GoatCounter，免費、不用 Cookie）：填上帳號名稱才會啟用；在自己電腦 localhost 測試時不會計數
+const GOATCOUNTER='';
+if(GOATCOUNTER){const s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.append(s)}
+const track=name=>{try{window.goatcounter&&goatcounter.count&&goatcounter.count({path:name,title:name,event:true})}catch(e){}};
 const NEWS=VIDEOS.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{
   const [url='',cat='',len='',title='',ch='',major='',same='']=l.split('|').map(s=>s.trim());
   const id=(url.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)||[])[1];
@@ -212,7 +221,7 @@ function playAt(i){
   if(loaded&&ready&&!ending){cur=i;player.playVideoAt(i);render()}else load(i);
 }
 function roundEnd(){
-  ending=true;
+  ending=true;track('播完一輪-'+mins+'分鐘');
   if(!$('loop').checked){playing=false;try{player.stopVideo()}catch(e){}return render()}
   list.slice(0,act).forEach(n=>seen.add(n.id));
   let nx=pick(true);
@@ -250,7 +259,7 @@ function openPick(k){
   $('pk').showModal();
 }
 function draw(){
-  chips($('times'),[10,20,30].map(m=>[m+'分',m]),v=>v===mins,v=>mins=v);
+  chips($('times'),[10,20,30].map(m=>[m+'分',m]),v=>v===mins,v=>{mins=v;track('選'+v+'分鐘')});
   summ($('cats'),cats,'cat');
   summ($('chs'),chs,'ch');
 }
@@ -288,15 +297,16 @@ $('close').onclick=()=>$('dlg').close();
 $('dlgx').onclick=()=>$('dlg').close();
 $('howx').onclick=()=>$('how').close();
 $('pkx').onclick=$('pkdone').onclick=()=>$('pk').close();
-$('pk').addEventListener('close',()=>{save();draw();rebuild()});
-$('ai').onclick=()=>{$('ai').querySelector('small').textContent='這個功能正在準備中，很快就能用了。謝謝你的期待！'};
+$('pk').addEventListener('close',()=>{track(pkKind==='cat'?'自訂分類':'自訂新聞台');save();draw();rebuild()});
+$('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='這個功能正在準備中，很快就能用了。謝謝你的期待！'};
 $('loop').onchange=save;
-$('play').onclick=()=>{if(playing)player.pauseVideo();else if(loaded&&!ending)player.playVideo();else load(ending?0:cur)};
+$('play').onclick=()=>{if(playing)player.pauseVideo();else if(loaded&&!ending)player.playVideo();else{track('按播放-'+mins+'分鐘');load(ending?0:cur)}};
 $('next').onclick=()=>cur<act-1?playAt(cur+1):roundEnd();
 $('prev').onclick=()=>playAt(Math.max(0,cur-1));
 $('storyx').onclick=()=>$('story').remove(); // 只在這次關掉，重新整理會再出現
 // 換一批：這批先當作略過，重新排一份；全部換過一輪後重新開始
 $('shuffle').onclick=()=>{
+  track('換一批');
   const now=list.slice(0,act).map(n=>n.id);now.forEach(id=>seen.add(id));
   const full=l=>l.filter(n=>!n.spare).reduce((a,n)=>a+n.sec,0)>=mins*60-90;
   let nx=pick(false);
@@ -315,7 +325,7 @@ window.onYouTubeIframeAPIReady=()=>{
       const pl=player.getPlaylist?player.getPlaylist():null;
       if(idx>=act&&list[idx]&&pl&&pl[idx]===list[idx].id)return roundEnd(); // 播放器自己接到沒啟用的備用影片 = 這輪已播完
       if(idx>=0&&list[idx])cur=idx;
-      if(e.data===1){const id=list[cur]&&list[cur].id;clearTimeout(wt);wt=setTimeout(()=>{if(playing&&list[cur]&&list[cur].id===id){watched[id]=Date.now();saveW()}},20000)}
+      if(e.data===1){const id=list[cur]&&list[cur].id;clearTimeout(wt);wt=setTimeout(()=>{if(playing&&list[cur]&&list[cur].id===id){watched[id]=Date.now();saveW();track('看了-'+list[cur].cat)}},20000)}
       if(e.data===1){const n=list[cur],d=Math.round(player.getDuration?player.getDuration():0);if(n&&n.est&&d){n.sec=d;n.est=false}playing=true;render()}
       else if(e.data===2){playing=false;render()}
       else if(e.data===0){playing=false;if(cur>=list.length-1)roundEnd();else render()}
@@ -324,7 +334,7 @@ window.onYouTubeIframeAPIReady=()=>{
     onError:()=>{
       if(ending)return;
       const i=player.getPlaylistIndex?player.getPlaylistIndex():cur,n=list[i];
-      if(n){broken.add(n.id);saveBroken();n.bad=true;note='（有影片無法播放，已略過）';refill()}
+      if(n){broken.add(n.id);saveBroken();track('影片播不了');n.bad=true;note='（有影片無法播放，已略過）';refill()}
       playing=false;render();
       setTimeout(()=>{const now=player.getPlaylistIndex?player.getPlaylistIndex():i;
         if(now===i&&!playing&&!ending){if(i<act-1)player.nextVideo();else roundEnd()}},800);
