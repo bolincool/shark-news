@@ -72,10 +72,20 @@ def recent_ids(cid, since):
 def details(ids):
     out = []
     for i in range(0, len(ids), 50):
-        d = api("videos", part="snippet,contentDetails,status,statistics,liveStreamingDetails", id=",".join(ids[i:i + 50]),
-                maxResults=50)
+        # part=player 加上 maxWidth 會回傳影片的寬高比例（embedWidth／embedHeight），用來找出直式影片；不多花額度
+        d = api("videos", part="snippet,contentDetails,status,statistics,liveStreamingDetails,player",
+                id=",".join(ids[i:i + 50]), maxResults=50, maxWidth=640)
         out += d.get("items", [])
     return out
+
+
+def is_vertical(it):
+    # 高比寬大（含正方形以上偏直的）就算直式；舊快取沒有這個欄位時當作橫式
+    p = it.get("player", {})
+    try:
+        return int(p["embedHeight"]) > int(p["embedWidth"]) * 0.9
+    except (KeyError, ValueError, TypeError):
+        return False
 
 
 def clean_title(t):
@@ -113,6 +123,8 @@ def main():
                 r = "直播"
             elif sec < MIN_SEC or SHORTS.search(title + " " + sn.get("description", "")[:300]):
                 r = "Shorts"
+            elif is_vertical(it):
+                r = "直式影片"
             elif sec > MAX_SEC:
                 r = "節目（超過 6 分鐘）"
             elif parse_time(sn["publishedAt"]) < since:
