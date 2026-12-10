@@ -65,6 +65,7 @@ ol{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
 .m{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px;align-items:center}
 .tag{background:var(--chip);border-radius:4px;padding:0 6px;color:var(--chipink)}
 .tag.major{background:var(--on);color:#fff;font-weight:700}
+.tag.warm{background:transparent;border:1px solid var(--accent);color:var(--accent)}
 .mute{color:var(--sub);font-size:13px}
 .foot{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
 .foot .heart{color:var(--chipink);font-size:clamp(13px,3.9vw,15px);margin-bottom:8px;white-space:nowrap;line-height:1.8}
@@ -126,6 +127,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <h2>外觀</h2><div class="row" id="theme"></div>
 <h2>我關心的分類</h2><div class="row" id="cats"></div>
 <button class="ai" id="ai" type="button">✨ 用你的 AI 打造專屬主題<span class="soon">即將推出</span><small>問問你常用的 AI「我平常關心哪些議題」，貼過來，就能自動排出你的新聞台。</small></button>
+<h2>想少看的內容</h2><div class="row" id="avoid"></div>
 <h2>新聞台</h2><div class="row" id="chs"></div>
 <p class="mute" id="badinfo"></p>
 <button class="howto" id="howto" type="button">清單怎麼排的？</button>
@@ -134,11 +136,13 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <dialog id="how">
 <div class="dh"><h2>清單怎麼排的？</h2><button class="dx" id="howx" aria-label="關閉">×</button></div>
 <ul class="how">
-<li>每天更新 6 次，在三餐和下班前</li>
+<li>每天更新 7 次，在三餐、下班前和睡前</li>
 <li>從 12 家新聞台的 YouTube 找出最新的新聞</li>
-<li>只放一則一則的新聞，不放直播、短片和談話節目</li>
+<li>只放一則一則的新聞，不放直播、短片、直式影片和談話節目</li>
 <li>同一件事只放一次</li>
-<li>越多台報導、越多人看、越新的，排越前面</li>
+<li>AI 看標題分類，並判斷對大家有多重要</li>
+<li>越重要、越多台報導、越多人看、越新的，排越前面</li>
+<li>想少看爭議衝突或意外事件，可以在設定裡選</li>
 <li>你選的分類先播</li>
 <li>看過的不再出現，除非有新消息</li>
 <li>播不了的，自動換下一則</li>
@@ -158,19 +162,19 @@ const GOATCOUNTER=location.hostname.endsWith('github.io')?'lazysharkgogo':'';
 if(GOATCOUNTER){const s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.append(s)}
 const track=name=>{try{window.goatcounter&&goatcounter.count&&goatcounter.count({path:name,title:name,event:true})}catch(e){}};
 const NEWS=VIDEOS.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{
-  const [url='',cat='',len='',title='',ch='',major='',same='']=l.split('|').map(s=>s.trim());
+  const [url='',cat='',len='',title='',ch='',major='',same='',imp='',tags='']=l.split('|').map(s=>s.trim());
   const id=(url.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)||[])[1];
   const [m,s]=len.split(/[:：]/).map(Number);
-  return {id,cat:cat||'其他',sec:len?m*60+(s||0):180,est:!len,title:title||'未命名',ch:ch||'未標示',major:major==='重大',same:same?same.split(','):[]};
+  return {id,cat:cat||'其他',sec:len?m*60+(s||0):180,est:!len,title:title||'未命名',ch:ch||'未標示',major:major==='重大',same:same?same.split(','):[],imp:+imp||3,tags:tags?tags.split(','):[]};
 }).filter(n=>n.id&&n.sec>0);
 const $=i=>document.getElementById(i);
-let theme='auto',watched={},wt,mins=10,cats=new Set(),chs=new Set(),seen=new Set(),broken=new Set(),list=[],act=0,cur=0,round=1,player,ready=false,playing=false,loaded=false,ending=false,note='';
+let theme='auto',watched={},wt,mins=10,cats=new Set(),avoid=new Set(),chs=new Set(),seen=new Set(),broken=new Set(),list=[],act=0,cur=0,round=1,player,ready=false,playing=false,loaded=false,ending=false,note='';
 // list 後面附帶最多 3 則「備用」影片，一起交給播放器（act 之後的是還沒啟用的備用）。
 // 有影片播不了時啟用備用，補回分鐘數；播放器照順序接續，不必重新載入，全螢幕不會中斷。
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function pick(more){
   const liked=n=>!cats.size||cats.has(n.cat);
-  const avail=n=>!broken.has(n.id)&&!seen.has(n.id)&&!isWatched(n)&&(!chs.size||chs.has(n.ch));
+  const avail=n=>!broken.has(n.id)&&!seen.has(n.id)&&!isWatched(n)&&(!chs.size||chs.has(n.ch))&&(n.major||!n.tags.some(t=>avoid.has(t)));
   const pool=NEWS.filter(n=>avail(n)&&(more||liked(n)))
     .sort((a,b)=>liked(b)-liked(a)||b.major-a.major);
   const noCap=cats.size===1||cats.size===2,count={},out=[];let left=mins*60;
@@ -204,7 +208,9 @@ function render(){
     th.append(img,el('span','n',i+1),el('span','d',(n.est?'約 ':'')+fmt(n.sec)));
     if(i===cur&&loaded)th.append(el('span','p',playing?'播放中':'已暫停'));
     if(n.major)m.append(el('span','tag major','重大'));
-    m.append(el('span','tag',n.cat),el('span','',n.ch));
+    m.append(el('span','tag',n.cat));
+    if(n.tags.includes('溫馨正向'))m.append(el('span','tag warm','溫馨'));
+    m.append(el('span','',n.ch));
     if(n.bad)m.append(el('span','','無法播放'));
     w.append(el('span','t',n.title),m);b.append(th,w);b.onclick=()=>playAt(i);li.append(b);return li;
   }));
@@ -238,7 +244,7 @@ function chips(box,vals,on,click){
   box.replaceChildren(...vals.map(([label,v])=>{const b=el('button','',label);b.setAttribute('aria-pressed',on(v));b.onclick=()=>{click(v);save();draw();rebuild()};return b}));
 }
 const toggle=(set,v)=>v===null?set.clear():set.has(v)?set.delete(v):set.add(v);
-const ORDER=['國際','財經','半導體','AI科技','兩岸','軍事','政治','社會事件','生活','天氣','健康','交通','災害','體育','娛樂','其他'];
+const ORDER=['國際','政治','兩岸','財經','科技','社會','生活','健康','氣象災害','體育','娛樂','地方'];
 const cnt=k=>NEWS.reduce((a,n)=>(a[n[k]]=(a[n[k]]||0)+1,a),{});
 const rank=(k,x)=>k==='cat'&&ORDER.includes(x)?ORDER.indexOf(x):99;
 const opts=k=>{const c=cnt(k);return Object.keys(c).sort((a,b)=>rank(k,a)-rank(k,b)||c[b]-c[a])};
@@ -262,8 +268,11 @@ function draw(){
   chips($('times'),[10,20,30].map(m=>[m+'分',m]),v=>v===mins,v=>{mins=v;track('選'+v+'分鐘')});
   summ($('cats'),cats,'cat');
   summ($('chs'),chs,'ch');
+  // 想少看的內容：按一下切換，重大新聞照常列出
+  $('avoid').replaceChildren(...[['爭議衝突','爭議衝突'],['意外事件','意外事件']].map(([l,v])=>{const b=el('button','',l);b.setAttribute('aria-pressed',avoid.has(v));
+    b.onclick=()=>{toggle(avoid,v);if(avoid.has(v))track('少看-'+v);save();draw();rebuild()};return b}),el('span','sel','選了就少列這類新聞，重大新聞照常列出'));
 }
-function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],loop:$('loop').checked,hidew:$('hidew').checked,theme}))}catch(e){}}
+function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],loop:$('loop').checked,hidew:$('hidew').checked,theme}))}catch(e){}}
 // 看過的新聞：看超過 20 秒就記下來（只存在這台裝置，保留 7 天）。同一事件的其他台影片也一起略過
 const isWatched=n=>$('hidew').checked&&(watched[n.id]||n.same.some(id=>watched[id]));
 try{watched=JSON.parse(localStorage.getItem('shark-watched'))||{}}catch(e){}
@@ -281,7 +290,7 @@ function applyTheme(){document.documentElement.dataset.theme=theme==='auto'?(dar
 dark.addEventListener&&dark.addEventListener('change',applyTheme);
 try{broken=new Set(JSON.parse(localStorage.getItem('shark-broken'))||[])}catch(e){}
 const saveBroken=()=>{try{localStorage.setItem('shark-broken',JSON.stringify([...broken]))}catch(e){}};
-try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto'}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));avoid=new Set(v.avoid||[]);$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto'}}catch(e){}
 function badInfo(){
   const box=$('badinfo');
   if(!broken.size)return box.replaceChildren();
