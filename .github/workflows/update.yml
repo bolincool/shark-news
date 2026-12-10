@@ -1,0 +1,57 @@
+# 自動更新新聞清單並發布到 GitHub Pages
+# 更新時間依 12 台 YouTube 上傳時段分析（2026-12-01～08，台灣時間）：
+#   上傳高峰在 12 點（午間新聞）和 18 點（晚間新聞），8～11 點逐步增加。
+#   受眾是吃飯時間和下班時間，所以在這些時段「前」更新：
+#   06:47 早餐／通勤前（補上前一晚的新聞）
+#   11:27 午餐前（上午新聞）
+#   12:37 午餐中（午間新聞高峰之後）
+#   16:57 下班前
+#   18:37 晚餐（晚間新聞高峰之後）
+#   19:57 晚一點吃飯的人
+# GitHub 的排程時間是 UTC（台灣時間減 8 小時），尖峰時段可能晚 5～20 分鐘才開始。
+# 每次約用 100 點 YouTube API 額度，一天 6 次約 600 點（每天免費 10,000 點）。
+name: 更新新聞清單
+
+on:
+  schedule:
+    - cron: "47 22 * * *"   # 06:47
+    - cron: "27 3 * * *"    # 11:27
+    - cron: "37 4 * * *"    # 12:37
+    - cron: "57 8 * * *"    # 16:57
+    - cron: "37 10 * * *"   # 18:37
+    - cron: "57 11 * * *"   # 19:57
+  workflow_dispatch:        # 可在 Actions 頁面手動按「Run workflow」
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: 產生新聞清單
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python tools/build_playlist.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
