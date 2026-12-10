@@ -16,7 +16,7 @@ client = anthropic.Anthropic()
 CODE = {c[0]: c for c in CATS}           # 國政兩財科社生健氣體娛地
 TCODE = {t[0]: t for t in TAGS}          # 爭意溫
 SHORT = GUIDE.replace("只回傳 JSON。", "") + """
-輸出格式：每則一行字串，依序為「分類第一個字＋重要度數字＋標記第一個字（可無或多個）」，例如：社3意、財4、生2溫、政3爭。
+輸出格式：每則一個字串「編號:分類第一個字＋重要度數字＋標記第一個字（可無或多個）」，例如：0:社3意、1:財4、2:生2溫、3:政3爭。每則都要有，不可漏。
 分類第一個字：國政兩財科社生健氣體娛地；標記第一個字：爭意溫。只回傳 JSON。"""
 
 
@@ -31,11 +31,12 @@ def run(mode, part):
         kw["thinking"] = {"type": "disabled"}
     r = client.messages.create(**kw)
     out = json.loads(next(b.text for b in r.content if b.type == "text"))["r"]
-    res = []
+    res = [dict(cat=None, imp=0, tags=set()) for _ in part]
     for s in out:
-        m = re.match(r"^\s*(\S)(\d)(.*)$", s)
-        res.append(dict(cat=CODE.get(m.group(1)) if m else None, imp=int(m.group(2)) if m else 0,
-                        tags={TCODE[c] for c in (m.group(3) if m else "") if c in TCODE}))
+        m = re.match(r"^\s*(\d+)\s*[:：]\s*(\S)(\d)(.*)$", s)
+        if m and int(m.group(1)) < len(part):
+            res[int(m.group(1))] = dict(cat=CODE.get(m.group(2)), imp=int(m.group(3)),
+                                        tags={TCODE[c] for c in m.group(4) if c in TCODE})
     return res, r.usage.input_tokens, r.usage.output_tokens
 
 
