@@ -50,9 +50,9 @@ jobs:
       # AI 分類過的影片記錄，留到下次用，只分新影片
       - uses: actions/cache@v4
         with:
-          path: tools/output/ai_cats.json
-          key: ai-cats-${{ github.run_id }}
-          restore-keys: ai-cats-
+          path: tools/output/ai_tags.json
+          key: ai-tags-${{ github.run_id }}
+          restore-keys: ai-tags-
       - name: 產生新聞清單
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
