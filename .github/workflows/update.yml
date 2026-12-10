@@ -25,14 +25,15 @@ on:
   push:
     branches: [main]
 
+# 一次上傳很多檔案會連續觸發好幾次，只留最後一次
+concurrency:
+  group: build
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
