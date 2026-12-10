@@ -81,8 +81,13 @@ def classify(vids, log):
     schema = {"type": "object", "additionalProperties": False, "required": ["r"],
               "properties": {"r": {"type": "array", "items": {"type": "string"}}}}
     done = tok_in = tok_out = 0
-    for i in range(0, len(todo), BATCH):
-        part = todo[i:i + BATCH]
+    # 第一輪全部分；偶爾 AI 漏回幾則，第二輪只補分漏掉的
+    batches = [todo[i:i + BATCH] for i in range(0, len(todo), BATCH)]
+    for rnd in range(2):
+      if rnd == 1:
+        miss = [v for v in todo if v["id"] not in cache]
+        batches = [miss[i:i + BATCH] for i in range(0, len(miss), BATCH)]
+      for part in batches:
         lines = "\n".join("%d. %s" % (k, v["clean"]) for k, v in enumerate(part))
         try:
             # 分類是簡單工作：關掉思考、用精簡格式回答，花費約為原本的四分之一（2026-12-10 用 200 則實測）
