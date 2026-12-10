@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Shark News 影片檢查</title>
+<style>
+body{margin:0;background:#eef3f5;color:#0d2330;font:16px/1.5 "Noto Sans TC",system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px 32px}
+header{background:#0b2a55;color:#fff;border-bottom:5px solid #c8102e;border-radius:8px;padding:10px 16px}
+h1{margin:0;font-size:22px}
+button{font:inherit;height:52px;width:100%;margin:12px 0;border:0;border-radius:8px;background:#c8102e;color:#fff;font-weight:700;font-size:19px}
+.frame{width:100%;aspect-ratio:16/9;background:#000}.frame>*{width:100%;height:100%;border:0}
+ol{padding-left:22px}li{margin:6px 0}.ok{color:#1a7f37}.bad{color:#c8102e;font-weight:700}.mute{color:#516a78;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>影片檢查</h1><p>用官方播放器逐支試播，找出不能在本站播的影片</p></header>
+<button id="go">開始檢查</button>
+<p id="sum" class="mute">每支影片會靜音試播幾秒。檢查結果會記在這台裝置上，首頁就不會再排進不能播的影片。</p>
+<div class="frame"><div id="yt"></div></div>
+<ol id="list"></ol>
+</div>
+<script src="videos.js"></script>
+<script>
+{
+const rows=VIDEOS.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{
+  const p=l.split('|').map(s=>s.trim());
+  return {id:(p[0].match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/)||[])[1],title:p[3]||p[0],ch:p[4]||''};
+}).filter(r=>r.id);
+const $=i=>document.getElementById(i);
+const MSG={2:'影片網址有誤',5:'播放器無法播放',100:'影片已刪除或不公開',101:'頻道禁止在其他網站播放',150:'頻道禁止在其他網站播放',153:'播放器設定問題'};
+let player,i=-1,timer,broken=new Set(),busy=false;
+try{broken=new Set(JSON.parse(localStorage.getItem('shark-broken'))||[])}catch(e){}
+const items=rows.map(r=>{const li=document.createElement('li');li.textContent=`${r.title}（${r.ch}）`;$('list').append(li);return li});
+function mark(ok,why){
+  clearTimeout(timer);
+  const r=rows[i],s=document.createElement('span');
+  s.className=ok?'ok':'bad';s.textContent=ok?' ✓ 可以播':` ✗ ${why}`;items[i].append(s);
+  ok?broken.delete(r.id):broken.add(r.id);
+  try{localStorage.setItem('shark-broken',JSON.stringify([...broken]))}catch(e){}
+  next();
+}
+function next(){
+  i++;
+  if(i>=rows.length){
+    try{player.stopVideo()}catch(e){}
+    const bad=rows.filter(r=>broken.has(r.id)).length;
+    $('sum').textContent=`檢查完成：${rows.length} 支中有 ${bad} 支不能播（已標紅）。首頁會自動略過它們。`;
+    busy=false;return;
+  }
+  $('sum').textContent=`檢查中 ${i+1}／${rows.length}…`;
+  player.loadVideoById(rows[i].id);
+  timer=setTimeout(()=>mark(false,'等太久沒開始播（可能網路慢，可再檢查一次）'),20000);
+}
+$('go').onclick=()=>{
+  if(busy||!player)return;
+  busy=true;i=-1;items.forEach(li=>li.querySelector('span')?.remove());
+  player.mute();next();
+};
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0,mute:1},events:{
+    onStateChange:e=>{if(busy&&e.data===1){player.pauseVideo();mark(true)}},
+    onError:e=>{if(busy)mark(false,MSG[e.data]||('錯誤 '+e.data))}
+  }});
+};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.append(tag);
+}
+</script>
+</body>
+</html>
