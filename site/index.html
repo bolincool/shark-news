@@ -47,6 +47,8 @@ button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#f
 .player{padding:0 0 8px}
 .frame{width:100%;height:clamp(200px,calc((100vw - 28px) * 0.5625),389px);background:#000;border-radius:8px;overflow:hidden}
 .frame>*{width:100%;height:100%;border:0;display:block}
+.frame:fullscreen{height:100%;border-radius:0}
+.frame:-webkit-full-screen{height:100%;border-radius:0}
 .skip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .skip button{height:44px}
 .sumrow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}
@@ -122,6 +124,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <dialog id="dlg">
 <div class="dh"><h2>設定</h2><button class="dx" id="dlgx" aria-label="關閉設定">×</button></div>
 <label class="row"><input type="checkbox" id="loop" checked> 無限播放（清單播完自動接下一輪）</label>
+<label class="row"><input type="checkbox" id="fs" checked> 按播放直接全螢幕</label>
 <label class="row"><input type="checkbox" id="hidew" checked> 不再列出看過的新聞（有新進展照常列出）</label>
 <p class="mute" id="winfo"></p>
 <h2>外觀</h2><div class="row" id="theme"></div>
@@ -212,7 +215,7 @@ function render(){
     if(n.tags.includes('溫馨正向'))m.append(el('span','tag warm','溫馨'));
     m.append(el('span','',n.ch));
     if(n.bad)m.append(el('span','','無法播放'));
-    w.append(el('span','t',n.title),m);b.append(th,w);b.onclick=()=>playAt(i);li.append(b);return li;
+    w.append(el('span','t',n.title),m);b.append(th,w);b.onclick=()=>{goFull();playAt(i)};li.append(b);return li;
   }));
   $('play').textContent=playing?'❚❚ 暫停':'▶ 播放';
 }
@@ -272,7 +275,7 @@ function draw(){
   $('avoid').replaceChildren(...[['爭議衝突','爭議衝突'],['意外事件','意外事件']].map(([l,v])=>{const b=el('button','',l);b.setAttribute('aria-pressed',avoid.has(v));
     b.onclick=()=>{toggle(avoid,v);if(avoid.has(v))track('少看-'+v);save();draw();rebuild()};return b}),el('span','sel','選了就少列這類新聞，重大新聞照常列出'));
 }
-function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],loop:$('loop').checked,hidew:$('hidew').checked,theme}))}catch(e){}}
+function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],fs:$('fs').checked,loop:$('loop').checked,hidew:$('hidew').checked,theme}))}catch(e){}}
 // 看過的新聞：看超過 20 秒就記下來（只存在這台裝置，保留 7 天）。同一事件的其他台影片也一起略過
 const isWatched=n=>$('hidew').checked&&(watched[n.id]||n.same.some(id=>watched[id]));
 try{watched=JSON.parse(localStorage.getItem('shark-watched'))||{}}catch(e){}
@@ -290,7 +293,7 @@ function applyTheme(){document.documentElement.dataset.theme=theme==='auto'?(dar
 dark.addEventListener&&dark.addEventListener('change',applyTheme);
 try{broken=new Set(JSON.parse(localStorage.getItem('shark-broken'))||[])}catch(e){}
 const saveBroken=()=>{try{localStorage.setItem('shark-broken',JSON.stringify([...broken]))}catch(e){}};
-try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));avoid=new Set(v.avoid||[]);$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto'}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));avoid=new Set(v.avoid||[]);if(v.fs===false)$('fs').checked=false;$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto'}}catch(e){}
 function badInfo(){
   const box=$('badinfo');
   if(!broken.size)return box.replaceChildren();
@@ -309,7 +312,16 @@ $('pkx').onclick=$('pkdone').onclick=()=>$('pk').close();
 $('pk').addEventListener('close',()=>{track(pkKind==='cat'?'自訂分類':'自訂新聞台');save();draw();rebuild()});
 $('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='這個功能正在準備中，很快就能用了。謝謝你的期待！'};
 $('loop').onchange=save;
-$('play').onclick=()=>{if(playing)player.pauseVideo();else if(loaded&&!ending)player.playVideo();else{track('按播放-'+mins+'分鐘');load(ending?0:cur)}};
+// 全螢幕：Android、電腦、iPad 直接把播放器放大到全螢幕並轉橫向；iPhone 不允許網頁這樣做，改由 YouTube 播放器自己全螢幕（playsinline=0）
+const isIPhone=/iPhone|iPod/.test(navigator.userAgent);
+function goFull(){
+  if(!$('fs').checked||isIPhone||document.fullscreenElement)return;
+  const f=$('player').querySelector('.frame'),req=f.requestFullscreen||f.webkitRequestFullscreen;
+  if(!req)return;
+  try{const p=req.call(f);p&&p.then&&p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}
+}
+$('play').onclick=()=>{if(playing)player.pauseVideo();else{$('player').hidden=false;goFull();if(loaded&&!ending)player.playVideo();else{track('按播放-'+mins+'分鐘');load(ending?0:cur)}}};
+$('fs').onchange=save;
 $('next').onclick=()=>cur<act-1?playAt(cur+1):roundEnd();
 $('prev').onclick=()=>playAt(Math.max(0,cur-1));
 $('storyx').onclick=()=>$('story').remove(); // 只在這次關掉，重新整理會再出現
@@ -326,7 +338,7 @@ $('shuffle').onclick=()=>{
   playing=false;note='';round=1;$('player').hidden=true;setList(nx);render();
 };
 window.onYouTubeIframeAPIReady=()=>{
-  player=new YT.Player('yt',{playerVars:{playsinline:1,rel:0},events:{
+  player=new YT.Player('yt',{playerVars:{playsinline:isIPhone&&$('fs').checked?0:1,rel:0},events:{
     onReady:()=>{ready=true},
     onStateChange:e=>{
       if(ending)return;
