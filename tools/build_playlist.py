@@ -29,6 +29,13 @@ TW = timezone(timedelta(hours=8))
 SAME_SOURCE = {"東森財經新聞": "東森新聞"}  # 東森財經會轉貼東森新聞，計算報導台數時算同一台
 MAJOR_WORDS = re.compile(r"強震|大地震|海嘯|颱風|停班停課|空難|墜機|戒嚴|開戰|宣戰|爆炸|大停電")
 SHORTS = re.compile(r"#shorts?\b", re.I)
+# 關鍵字分類（16 類）對應到大眾分類（12 類），AI 沒跑時的備案
+OLD2NEW = {"國際": "國際", "財經": "財經", "半導體": "科技", "AI科技": "科技", "兩岸": "兩岸", "軍事": "政治",
+           "政治": "政治", "社會事件": "社會", "生活": "生活", "天氣": "氣象災害", "災害": "氣象災害",
+           "健康": "健康", "交通": "生活", "體育": "體育", "娛樂": "娛樂", "其他": "生活"}
+TAG_WORDS = {"爭議衝突": re.compile(r"嗆|轟|罵|槓|互批|開戰|抗議|衝突|口水|翻臉|怒批|痛批"),
+             "意外事件": re.compile(r"車禍|撞|火警|火災|墜|溺|翻覆|身亡|死亡|釀\d*[死傷]|爆炸|輾"),
+             "溫馨正向": re.compile(r"暖心|感人|溫馨|助人|善心|捐|奪金|奪冠|好消息|暖男|暖舉")}
 
 
 def api(path, **params):
@@ -157,22 +164,28 @@ def finish(vids, log, now):
     with open(CACHE, "w", encoding="utf-8") as f:
         json.dump(vids, f, ensure_ascii=False)
     groups = group_events(vids)
-    # 每組代表那支用 AI 看標題重新分類（沒有金鑰就維持關鍵字分類）
+    # 先用關鍵字給大眾分類與標記當備案，再用 AI 看標題重新判斷（沒有金鑰就維持關鍵字結果）
     from ai_classify import classify
-    classify([g[0] for g in groups], log)
+    leaders = [g[0] for g in groups]
+    for v in leaders:
+        v["cat"] = OLD2NEW.get(v["cat"], "生活")
+        v["imp"] = 3
+        v["tags"] = [t for t, rx in TAG_WORDS.items() if rx.search(v["title"])]
+    classify(leaders, log)
 
     news = []
     for grp in groups:
         best = grp[0]  # 組內最熱門的那支
         cover = len({SAME_SOURCE.get(w["ch"], w["ch"]) for w in grp})
         fresh = max(0.0, 1 - best["age"] / HOURS)
-        score = 1.2 * math.log2(cover) + 1.5 * best["pop"] + 0.6 * fresh
-        if best["cat"] in ("政治", "社會事件", "娛樂"):
-            score -= 0.3  # 產品定位：少一點口水與社會案件（使用者仍可在設定裡選）
+        score = 1.2 * math.log2(cover) + 1.5 * best["pop"] + 0.6 * fresh + 0.35 * (best["imp"] - 3)
+        if "爭議衝突" in best["tags"] or best["cat"] == "娛樂":
+            score -= 0.3  # 產品定位：少一點口水（使用者仍可在設定裡選）
         news.append(dict(best, cover=cover, score=score, major=False, same=[w["id"] for w in grp[1:9]]))
     news.sort(key=lambda n: -n["score"])
 
-    majors = [n for n in news if (n["cover"] >= 8 or(n["cover"] >= 3 and MAJOR_WORDS.search(n["title"])))]
+    majors = [n for n in news if (n["cover"] >= 8 or (n["cover"] >= 3 and MAJOR_WORDS.search(n["title"]))
+                                  or (n["imp"] == 5 and n["cover"] >= 4))]
     for n in majors[:MAX_MAJOR]:
         n["major"] = True
     news = news[:KEEP]
@@ -191,12 +204,13 @@ def finish(vids, log, now):
 def write_js(news, now):
     stamp = now.astimezone(TW).strftime("%Y-%m-%d %H:%M")
     lines = ["// 由 tools/build_playlist.py 自動產生，請不要手動編輯（下次執行會被覆蓋）",
-             "// 每支影片一行：影片網址 | 分類 | 長度(分:秒) | 標題 | 新聞台 | 重大 | 同一事件的其他影片ID；順序＝重要度",
+             "// 每支影片一行：影片網址 | 分類 | 長度(分:秒) | 標題 | 新聞台 | 重大 | 同一事件的其他影片ID | 重要度1～5 | 標記；順序＝重要度",
              'const VIDEOS_UPDATED = "%s";' % stamp,
              "const VIDEOS = `"]
     for n in news:
-        lines.append("https://youtu.be/%s | %s | %d:%02d | %s | %s | %s | %s" % (
-            n["id"], n["cat"], n["sec"] // 60, n["sec"] % 60, n["clean"], n["ch"], "重大" if n["major"] else "", ",".join(n["same"])))
+        lines.append("https://youtu.be/%s | %s | %d:%02d | %s | %s | %s | %s | %d | %s" % (
+            n["id"], n["cat"], n["sec"] // 60, n["sec"] % 60, n["clean"], n["ch"], "重大" if n["major"] else "",
+            ",".join(n["same"]), n["imp"], ",".join(n["tags"])))
     lines.append("`;")
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
