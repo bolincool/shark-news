@@ -157,6 +157,9 @@ def finish(vids, log, now):
     with open(CACHE, "w", encoding="utf-8") as f:
         json.dump(vids, f, ensure_ascii=False)
     groups = group_events(vids)
+    # 每組代表那支用 AI 看標題重新分類（沒有金鑰就維持關鍵字分類）
+    from ai_classify import classify
+    classify([g[0] for g in groups], log)
 
     news = []
     for grp in groups:
