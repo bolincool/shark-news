@@ -131,15 +131,15 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 </div>
 <dialog id="dlg">
 <div class="dh"><h2>設定</h2><button class="dx" id="dlgx" aria-label="關閉設定">×</button></div>
-<label class="row"><input type="checkbox" id="loop" checked> 無限播放（清單播完自動接下一輪）</label>
-<label class="row"><input type="checkbox" id="fs" checked> 按播放直接全螢幕</label>
-<label class="row"><input type="checkbox" id="hidew" checked> 不再列出看過的新聞（有新進展照常列出）</label>
+<label class="row"><input type="checkbox" id="loop" checked> 無限播放（播完自動接下一輪）</label>
+<label class="row"><input type="checkbox" id="fs" checked> 播放時全螢幕</label>
+<label class="row"><input type="checkbox" id="hidew" checked> 看過的不再出現（有新進展除外）</label>
 <p class="mute" id="winfo"></p>
 <h2>外觀</h2><div class="row" id="theme"></div>
-<button class="ai" id="inst2" type="button" hidden>📲 加到手機主畫面<small>下次在桌面點鯊魚圖示，就像 App 一樣直接打開</small></button>
+<button class="ai" id="inst2" type="button" hidden>📲 加到手機主畫面<small>像 App 一樣，一鍵打開</small></button>
 <h2>我關心的分類</h2><div class="row" id="cats"></div>
-<button class="ai" id="ai" type="button">✨ 用你的 AI 打造專屬主題<span class="soon">即將推出</span><small>問問你常用的 AI「我平常關心哪些議題」，貼過來，就能自動排出你的新聞台。</small></button>
-<h2>想少看的內容</h2><div class="row" id="avoid"></div>
+<button class="ai" id="ai" type="button">✨ AI 專屬主題<span class="soon">即將推出</span><small>告訴 AI 你關心什麼，自動排出你的新聞台</small></button>
+<h2>少看這些</h2><div class="row" id="avoid"></div>
 <h2>新聞台</h2><div class="row" id="chs"></div>
 <p class="mute" id="badinfo"></p>
 <button class="howto" id="howto" type="button">清單怎麼排的？</button>
@@ -148,16 +148,14 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <dialog id="how">
 <div class="dh"><h2>清單怎麼排的？</h2><button class="dx" id="howx" aria-label="關閉">×</button></div>
 <ul class="how">
-<li>每天更新 7 次，在三餐、下班前和睡前</li>
-<li>從 12 家新聞台的 YouTube 找出最新的新聞</li>
-<li>只放一則一則的新聞，不放直播、短片、直式影片和談話節目</li>
-<li>同一件事只放一次</li>
-<li>AI 看標題分類，並判斷對大家有多重要</li>
-<li>越重要、越多台報導、越多人看、越新的，排越前面</li>
-<li>想少看爭議衝突或意外事件，可以在設定裡選</li>
-<li>你選的分類先播</li>
-<li>看過的不再出現，除非有新消息</li>
-<li>播不了的，自動換下一則</li>
+<li>每天更新 7 次：三餐、下班、睡前</li>
+<li>來自 12 家新聞台的 YouTube</li>
+<li>只放單則新聞，不放直播、短片、談話節目</li>
+<li>同一件事只放一則</li>
+<li>AI 分類，並判斷重要性</li>
+<li>重要、多台報導、多人看、最新的排前面</li>
+<li>你選的分類優先，看過的不再出現</li>
+<li>播不了的自動跳下一則</li>
 </ul>
 <button class="close" id="howclose">知道了</button>
 </dialog>
@@ -168,7 +166,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 </dialog>
 <dialog id="pk">
 <div class="dh"><h2 id="pktitle">選擇</h2><button class="dx" id="pkx" aria-label="關閉">×</button></div>
-<p class="mute">可以選很多個，再按一次取消</p>
+<p class="mute">可複選，再按一次取消</p>
 <div class="row" id="pkrow"></div>
 <button class="close" id="pkdone">完成</button>
 </dialog>
@@ -287,7 +285,7 @@ function draw(){
   summ($('chs'),chs,'ch');
   // 想少看的內容：按一下切換，重大新聞照常列出
   $('avoid').replaceChildren(...[['爭議衝突','爭議衝突'],['意外事件','意外事件']].map(([l,v])=>{const b=el('button','',l);b.setAttribute('aria-pressed',avoid.has(v));
-    b.onclick=()=>{toggle(avoid,v);if(avoid.has(v))track('少看-'+v);save();draw();rebuild()};return b}),el('span','sel','選了就少列這類新聞，重大新聞照常列出'));
+    b.onclick=()=>{toggle(avoid,v);if(avoid.has(v))track('少看-'+v);save();draw();rebuild()};return b}),el('span','sel','重大新聞照常播'));
 }
 function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],fs:$('fs').checked,loop:$('loop').checked,hidew:$('hidew').checked,theme}))}catch(e){}}
 // 看過的新聞：看超過 20 秒就記下來（只存在這台裝置，保留 7 天）。同一事件的其他台影片也一起略過
@@ -298,8 +296,8 @@ const saveW=()=>{try{localStorage.setItem('shark-watched',JSON.stringify(watched
 function wInfo(){
   const box=$('winfo'),k=Object.keys(watched).length;
   if(!k)return box.replaceChildren();
-  const b=el('button','','清除紀錄');b.onclick=()=>{watched={};saveW();wInfo();rebuild()};
-  box.replaceChildren(`已記住 ${k} 則看過的新聞 `,b);
+  const b=el('button','','清除');b.onclick=()=>{watched={};saveW();wInfo();rebuild()};
+  box.replaceChildren(`已記住 ${k} 則看過的 `,b);
 }
 const dark=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){document.documentElement.dataset.theme=theme==='auto'?(dark.matches?'dark':'light'):theme;
@@ -311,9 +309,9 @@ try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new
 function badInfo(){
   const box=$('badinfo');
   if(!broken.size)return box.replaceChildren();
-  const b=el('button','','重新嘗試');
+  const b=el('button','','重試');
   b.onclick=()=>{broken.clear();saveBroken();badInfo();rebuild()};
-  box.replaceChildren(`已略過 ${broken.size} 支播不了的影片 `,b);
+  box.replaceChildren(`已跳過 ${broken.size} 支播不了的 `,b);
 }
 $('gear').onclick=()=>{badInfo();wInfo();$('dlg').showModal()};
 $('hidew').onchange=()=>{save();rebuild()};
@@ -324,7 +322,7 @@ $('dlgx').onclick=()=>$('dlg').close();
 $('howx').onclick=()=>$('how').close();
 $('pkx').onclick=$('pkdone').onclick=()=>$('pk').close();
 $('pk').addEventListener('close',()=>{track(pkKind==='cat'?'自訂分類':'自訂新聞台');save();draw();rebuild()});
-$('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='這個功能正在準備中，很快就能用了。謝謝你的期待！'};
+$('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='準備中，謝謝你的期待！'};
 $('loop').onchange=save;
 // 全螢幕：Android、電腦、iPad 直接把播放器放大到全螢幕並轉橫向；iPhone 不允許網頁這樣做，改由 YouTube 播放器自己全螢幕（playsinline=0）
 const isIPhone=/iPhone|iPod/.test(navigator.userAgent);
