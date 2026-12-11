@@ -47,6 +47,13 @@ button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#f
 .player{padding:0 0 8px}
 .frame{width:100%;height:clamp(200px,calc((100vw - 28px) * 0.5625),389px);background:#000;border-radius:8px;overflow:hidden}
 .frame>*{width:100%;height:100%;border:0;display:block}
+[hidden]{display:none!important}
+.inst{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 4px 6px 6px;border-bottom:1px solid var(--line);font-size:14px}
+.inst img{width:32px;height:32px;border-radius:8px;flex:none}
+.inst span{flex:1;line-height:1.35}
+.inst button{flex:none;padding:4px 14px;background:var(--on);border-color:var(--on);color:#fff}
+.inst .ix{background:transparent;border:0;color:var(--sub);font-size:20px;padding:4px 8px}
+.ai small{display:block}
 .frame:fullscreen{height:100%;border-radius:0}
 .frame:-webkit-full-screen{height:100%;border-radius:0}
 .skip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -98,6 +105,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 </div>
 <button id="gear" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </header>
+<div class="inst" id="inst" hidden><img src="icon-180.png" alt=""><span>加到手機主畫面，下次像 App 一樣一鍵打開</span><button id="instgo" type="button">加入</button><button class="ix" id="instx" aria-label="不再提示">×</button></div>
 <div class="story" id="story">
 <button class="x" id="storyx" aria-label="關閉這段介紹">×</button>
 吃飯時打開電視，想知道世界發生了什麼<br>
@@ -128,6 +136,7 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <label class="row"><input type="checkbox" id="hidew" checked> 不再列出看過的新聞（有新進展照常列出）</label>
 <p class="mute" id="winfo"></p>
 <h2>外觀</h2><div class="row" id="theme"></div>
+<button class="ai" id="inst2" type="button" hidden>📲 加到手機主畫面<small>下次在桌面點鯊魚圖示，就像 App 一樣直接打開</small></button>
 <h2>我關心的分類</h2><div class="row" id="cats"></div>
 <button class="ai" id="ai" type="button">✨ 用你的 AI 打造專屬主題<span class="soon">即將推出</span><small>問問你常用的 AI「我平常關心哪些議題」，貼過來，就能自動排出你的新聞台。</small></button>
 <h2>想少看的內容</h2><div class="row" id="avoid"></div>
@@ -151,6 +160,11 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <li>播不了的，自動換下一則</li>
 </ul>
 <button class="close" id="howclose">知道了</button>
+</dialog>
+<dialog id="ios">
+<div class="dh"><h2 id="iostitle">加到主畫面</h2><button class="dx" id="iosx" aria-label="關閉">×</button></div>
+<ol class="how" id="iossteps"></ol>
+<button class="close" id="iosok">知道了</button>
 </dialog>
 <dialog id="pk">
 <div class="dh"><h2 id="pktitle">選擇</h2><button class="dx" id="pkx" aria-label="關閉">×</button></div>
@@ -364,6 +378,33 @@ window.onYouTubeIframeAPIReady=()=>{
 };
 {const d=new Date(),w='日一二三四五六'[d.getDay()];$('today').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日 星期${w}`+(typeof VIDEOS_UPDATED==='string'?`｜清單 ${+VIDEOS_UPDATED.slice(11,13)} 點更新`:'')}
 if(typeof VIDEOS_UPDATED==='string')$('upd').textContent='清單 '+(+VIDEOS_UPDATED.slice(11,13))+' 點更新。';
+// 一鍵加到主畫面：Android／電腦 Chrome 用瀏覽器內建的安裝視窗；iPhone 不允許網頁代按，改跳出步驟說明；已經從主畫面打開就不顯示
+{
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const safari=ios&&!/CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV|Instagram|MicroMessenger/.test(ua);
+  const mobile=ios||/Android/.test(ua);
+  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  let ask=null;
+  const show=()=>{const ok=!installed()&&(mobile||ask);$('inst2').hidden=!ok;$('inst').hidden=!ok||!mobile||localStorage.getItem('shark-inst-x')==='1'};
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});
+  addEventListener('appinstalled',()=>{track('已加到主畫面');ask=null;show()});
+  function steps(){
+    const s=ios?(safari?['按畫面下方（iPad 在上方）的「分享」鈕：方框加向上箭頭 ⬆️','往下滑，點「加入主畫面」','右上角按「加入」，主畫面就會出現鯊魚圖示']
+      :['iPhone 要用 Safari 才能加到主畫面','請複製網址 bolincool.github.io/shark-news 用 Safari 打開','再按「分享」⬆️ →「加入主畫面」→「加入」'])
+      :['按瀏覽器右上角的「⋮」選單','點「加到主畫面」或「安裝應用程式」','按「新增」或「安裝」，主畫面就會出現鯊魚圖示'];
+    $('iossteps').replaceChildren(...s.map(t=>el('li','',t)));$('ios').showModal();
+  }
+  async function go(){
+    track('按加到主畫面');
+    if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>({}));if(r.outcome==='accepted')track('已加到主畫面');ask=null;show()}
+    else steps();
+  }
+  $('instgo').onclick=$('inst2').onclick=go;
+  $('instx').onclick=()=>{localStorage.setItem('shark-inst-x','1');show()};
+  $('iosx').onclick=$('iosok').onclick=()=>$('ios').close();
+  show();
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 applyTheme();draw();rebuild();
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.append(tag);
 </script>
