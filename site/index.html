@@ -48,6 +48,8 @@ button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#f
 .frame{width:100%;height:clamp(200px,calc((100vw - 28px) * 0.5625),389px);background:#000;border-radius:8px;overflow:hidden}
 .frame>*{width:100%;height:100%;border:0;display:block}
 [hidden]{display:none!important}
+.contact a,.coffee{display:inline-block;border:1px solid var(--btnline);background:var(--card);color:inherit;border-radius:8px;padding:6px 12px;text-decoration:none}
+.coffee{display:block;text-align:center;margin-top:10px}
 .ptr{position:fixed;left:50%;top:0;z-index:9;opacity:0;pointer-events:none;transform:translate(-50%,0)}
 .ptr.and{top:-44px;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
 .ptr.and svg{width:24px;height:24px;fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
@@ -151,6 +153,15 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <h2>新聞台</h2><div class="row" id="chs"></div>
 <p class="mute" id="badinfo"></p>
 <button class="howto" id="howto" type="button">清單怎麼排的？</button>
+<h2>聯絡我</h2>
+<p class="mute">有建議、想看的新聞，或發現問題，歡迎告訴我</p>
+<div class="row contact">
+<a href="mailto:bolincool@gmail.com?subject=Shark%20News%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B" id="cmail">✉️ Email</a>
+<a href="https://www.instagram.com/lazysharkgogo" target="_blank" rel="noopener" id="cig">📷 IG</a>
+<a href="https://www.facebook.com/LazySharkGoGo" target="_blank" rel="noopener" id="cfb">👍 FB 鯊鯊</a>
+</div>
+<!-- 請喝咖啡：拿到綠界收款連結後，把 href 換上並拿掉 hidden -->
+<a class="coffee" id="coffee" href="#" target="_blank" rel="noopener" hidden>☕ 請我喝杯咖啡</a>
 <button class="close" id="close">完成</button>
 </dialog>
 <dialog id="how">
@@ -361,6 +372,7 @@ $('pkx').onclick=$('pkdone').onclick=()=>$('pk').close();
 $('pk').addEventListener('close',()=>{track(pkKind==='cat'?'自訂分類':'自訂新聞台');save();draw();rebuild()});
 $('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='準備中，謝謝你的期待！'};
 $('loop').onchange=save;
+[['cmail','聯絡-Email'],['cig','聯絡-IG'],['cfb','聯絡-FB'],['coffee','請喝咖啡']].forEach(([i,n])=>$(i).addEventListener('click',()=>track(n)));
 // 全螢幕：Android、電腦、iPad 直接把播放器放大到全螢幕並轉橫向；iPhone 不允許網頁這樣做，改由 YouTube 播放器自己全螢幕（playsinline=0）
 const isIPhone=/iPhone|iPod/.test(navigator.userAgent);
 function goFull(){
