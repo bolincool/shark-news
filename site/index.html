@@ -383,11 +383,16 @@ if(typeof VIDEOS_UPDATED==='string')$('upd').textContent='清單 '+(+VIDEOS_UPDA
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   const safari=ios&&!/CriOS|FxiOS|EdgiOS|Line\/|FBAN|FBAV|Instagram|MicroMessenger/.test(ua);
   const mobile=ios||/Android/.test(ua);
-  const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  // 判斷是否已經裝過：從主畫面打開過、安裝成功、或 Android Chrome 回報已安裝，都記在這台手機的瀏覽器裡
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const mark=()=>{try{localStorage.setItem('shark-installed','1')}catch(e){}};
+  if(standalone())mark();
+  const installed=()=>standalone()||localStorage.getItem('shark-installed')==='1';
   let ask=null;
   const show=()=>{const ok=!installed()&&(mobile||ask);$('inst2').hidden=!ok;$('inst').hidden=!ok||!mobile||localStorage.getItem('shark-inst-x')==='1'};
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show()});
-  addEventListener('appinstalled',()=>{track('已加到主畫面');ask=null;show()});
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;try{localStorage.removeItem('shark-installed')}catch(x){}show()}); // 會跳這個代表目前沒裝（可能後來移除了）
+  addEventListener('appinstalled',()=>{track('已加到主畫面');mark();ask=null;show()});
+  if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a.length){mark();show()}}).catch(()=>{});
   function steps(){
     const s=ios?(safari?['按畫面下方（iPad 在上方）的「分享」鈕：方框加向上箭頭 ⬆️','往下滑，點「加入主畫面」','右上角按「加入」，主畫面就會出現鯊魚圖示']
       :['iPhone 要用 Safari 才能加到主畫面','請複製網址 bolincool.github.io/shark-news 用 Safari 打開','再按「分享」⬆️ →「加入主畫面」→「加入」'])
@@ -396,8 +401,8 @@ if(typeof VIDEOS_UPDATED==='string')$('upd').textContent='清單 '+(+VIDEOS_UPDA
   }
   async function go(){
     track('按加到主畫面');
-    if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>({}));if(r.outcome==='accepted')track('已加到主畫面');ask=null;show()}
-    else steps();
+    if(ask){ask.prompt();const r=await ask.userChoice.catch(()=>({}));if(r.outcome==='accepted'){track('已加到主畫面');mark()}ask=null;show()}
+    else{steps();try{localStorage.setItem('shark-inst-x','1')}catch(e){}show()} // 看過步驟說明後首頁就不再提示，設定裡仍可找到
   }
   $('instgo').onclick=$('inst2').onclick=go;
   $('instx').onclick=()=>{localStorage.setItem('shark-inst-x','1');show()};
