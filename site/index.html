@@ -154,6 +154,9 @@ label.row{flex-wrap:nowrap;align-items:flex-start}label.row input{margin-top:5px
 <li>同一件事只放一則</li>
 <li>AI 分類，並判斷重要性</li>
 <li>重要、多台報導、多人看、最新的排前面</li>
+<li>超過一天的往後排；早上多放隔夜國際、財經</li>
+<li>同一類最多 2 則，同一台不連播超過 2 則</li>
+<li>時間湊到剛好，不會超過你選的分鐘數</li>
 <li>你選的分類優先，看過的不再出現</li>
 <li>播不了的自動跳下一則</li>
 </ul>
@@ -199,6 +202,24 @@ function pick(more){
     if(capped)count[n.cat]=(count[n.cat]||0)+1;
     out.push({...n});left-=n.sec;
   }
+  // 時間湊準：還剩超過 20 秒時，試著把清單後半段的一則換成稍長的一則，讓總長更接近選的分鐘數（不超時）
+  for(let t=0;t<3&&left>20;t++){
+    let best=null,gain=0;
+    for(let i=Math.floor(out.length/2);i<out.length;i++){
+      const x=out[i];if(x.major)continue;
+      for(const y of pool){
+        const d=y.sec-x.sec;
+        if(d<=gain||d>left||out.some(o=>o.id===y.id))continue;
+        const capped=!y.major&&!(noCap&&cats.has(y.cat));
+        if(capped&&y.cat!==x.cat&&count[y.cat]>=2)continue;
+        best=[i,y];gain=d;
+      }
+    }
+    if(!best)break;
+    const [i,y]=best,x=out[i];
+    count[x.cat]=(count[x.cat]||1)-1;count[y.cat]=(count[y.cat]||0)+1;
+    out[i]={...y};left-=gain;
+  }
   const spares=[];// 備用先挑喜好分類，不夠再挑其他分類
   for(const n of more?pool:NEWS.filter(avail).sort((a,b)=>liked(b)-liked(a)||b.major-a.major)){
     if(spares.length>=3)break;
@@ -207,7 +228,20 @@ function pick(more){
     if(capped)count[n.cat]=(count[n.cat]||0)+1;
     spares.push({...n,spare:true});
   }
-  return out.length?out.concat(spares):[];
+  return out.length?rotate(out).concat(spares):[];
+}
+// 同一台不要連續超過 2 則：遇到第 3 則同台，就往後找一則別台的換上來（重大新聞保持在前面）
+function rotate(a){
+  a=a.slice();
+  for(let i=2;i<a.length;i++){
+    if(a[i].ch!==a[i-1].ch||a[i].ch!==a[i-2].ch)continue;
+    const j=a.findIndex((n,k)=>k>i&&n.ch!==a[i].ch);
+    if(j>0){a.splice(i,0,a.splice(j,1)[0]);continue}
+    // 後面沒有別台了：把這則往前插到兩邊都不是同一台的位置
+    const ch=a[i].ch,k=a.findIndex((n,k)=>k>0&&k<i-1&&a[k-1].ch!==ch&&n.ch!==ch);
+    if(k>0)a.splice(k,0,a.splice(i,1)[0]);
+  }
+  return a;
 }
 const goodSec=()=>list.slice(0,act).reduce((a,n)=>a+(n.bad?0:n.sec),0);
 let plan=0;// 原本排好的總秒數；跳過影片後補到接近這個長度
