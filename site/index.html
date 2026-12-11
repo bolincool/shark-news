@@ -48,7 +48,14 @@ button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#f
 .frame{width:100%;height:clamp(200px,calc((100vw - 28px) * 0.5625),389px);background:#000;border-radius:8px;overflow:hidden}
 .frame>*{width:100%;height:100%;border:0;display:block}
 [hidden]{display:none!important}
-.ptr{position:fixed;left:50%;top:-44px;z-index:9;transform:translate(-50%,0);transition:transform .15s;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:6px 14px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none}
+.ptr{position:fixed;left:50%;top:0;z-index:9;opacity:0;pointer-events:none;transform:translate(-50%,0)}
+.ptr.and{top:-44px;width:40px;height:40px;border-radius:50%;background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.35);display:grid;place-items:center}
+.ptr.and svg{width:24px;height:24px;fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.ptr.and.spin svg{animation:ptr 0.8s linear infinite}
+.ptr.ios svg{width:28px;height:28px;stroke:var(--sub);stroke-width:2.4;stroke-linecap:round}
+.ptr.ios.spin svg{animation:ptrs .8s steps(8) infinite}
+@keyframes ptr{to{transform:rotate(360deg)}}
+@keyframes ptrs{to{transform:rotate(360deg)}}
 .inst{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 4px 6px 6px;border-bottom:1px solid var(--line);font-size:14px}
 .inst img{width:32px;height:32px;border-radius:8px;flex:none}
 .inst span{flex:1;line-height:1.35}
@@ -438,19 +445,33 @@ if(typeof VIDEOS_UPDATED==='string')$('upd').textContent='清單 '+(+VIDEOS_UPDA
   show();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-// 下拉重新整理：從主畫面打開時沒有瀏覽器的下拉功能，自己做一個（一般瀏覽器本來就有，不重複）
+// 下拉重新整理：從主畫面打開時沒有瀏覽器的下拉功能，照手機系統原生的樣子自己做（一般瀏覽器本來就有，不重複）
+// iPhone：整頁跟著手指往下（越拉越緊），上方出現灰色轉圈；Android：頁面不動，上方掉下一個圓形箭頭，跟著轉
 {
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   if(standalone){
-    const tip=el('div','ptr','↓ 下拉重新整理');document.body.append(tip);
-    let y0=null,dy=0;const NEED=80;
-    addEventListener('touchstart',e=>{y0=(scrollY<=0&&!document.querySelector('dialog[open]')&&!document.fullscreenElement)?e.touches[0].clientY:null;dy=0},{passive:true});
-    addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=0){tip.style.transform='';return}
-      const d=Math.min(dy,NEED*1.5);tip.style.transform=`translate(-50%,${d*0.8}px)`;tip.textContent=dy>NEED?'↻ 放開重新整理':'↓ 下拉重新整理'},{passive:true});
-    addEventListener('touchend',()=>{if(y0!==null&&dy>NEED){tip.textContent='重新整理中…';location.reload()}else tip.style.transform='';y0=null});
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),NEED=ios?70:80,MAX=ios?130:120;
+    const ptr=el('div','ptr '+(ios?'ios':'and'));
+    ptr.innerHTML=ios?'<svg viewBox="0 0 24 24">'+[...Array(8)].map((_,i)=>`<line x1="12" y1="3" x2="12" y2="7" transform="rotate(${i*45} 12 12)" style="opacity:${(i+1)/8}"/>`).join('')+'</svg>'
+      :'<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8"/><path d="M20 6v6h-6" class="hd"/></svg>';
+    document.body.append(ptr);
+    const parts=()=>[...document.querySelectorAll('.wrap>*')].filter(x=>!x.classList.contains('ctl')&&x.tagName!=='DIALOG');
+    let y0=null,d=0,busy=false;
+    const set=(px,anim)=>{
+      const p=Math.min(px/NEED,1);
+      if(ios){parts().forEach(x=>{x.style.transition=anim?'transform .3s':'';x.style.transform=px?`translateY(${px}px)`:''});
+        ptr.style.transition=anim?'opacity .3s':'';ptr.style.opacity=p;ptr.style.transform=`translate(-50%,${Math.max(px/2-12,4)}px)`;
+        ptr.querySelectorAll('line').forEach((l,i)=>l.style.visibility=i<Math.ceil(p*8)?'visible':'hidden')}
+      else{ptr.style.transition=anim?'transform .3s,opacity .3s':'';ptr.style.opacity=p;ptr.style.transform=`translate(-50%,${px}px) rotate(${p*270}deg)`}
+    };
+    addEventListener('touchstart',e=>{y0=(!busy&&scrollY<=0&&!document.querySelector('dialog[open]')&&!document.fullscreenElement)?e.touches[0].clientY:null;d=0},{passive:true});
+    addEventListener('touchmove',e=>{if(y0===null)return;const dy=e.touches[0].clientY-y0;if(dy<=0){d=0;set(0);return}
+      d=MAX*(1-Math.exp(-dy/(MAX*1.6)));set(d)},{passive:true}); // 越拉越緊，像原生的阻尼
+    addEventListener('touchend',()=>{if(y0===null)return;y0=null;
+      if(d>=NEED){busy=true;set(ios?50:64,true);ptr.classList.add('spin');if(ios)ptr.querySelectorAll('line').forEach(l=>l.style.visibility='visible');setTimeout(()=>location.reload(),450)}
+      else set(0,true)});
   }
-}
-applyTheme();draw();rebuild();
+}applyTheme();draw();rebuild();
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.append(tag);
 </script>
 </body>
