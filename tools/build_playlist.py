@@ -174,6 +174,7 @@ def finish(vids, log, now):
     classify(leaders, log)
 
     news = []
+    morning = 4 <= now.astimezone(TW).hour < 10
     for grp in groups:
         best = grp[0]  # 組內最熱門的那支
         cover = len({SAME_SOURCE.get(w["ch"], w["ch"]) for w in grp})
@@ -181,6 +182,11 @@ def finish(vids, log, now):
         score = 1.2 * math.log2(cover) + 1.5 * best["pop"] + 0.6 * fresh + 0.35 * (best["imp"] - 3)
         if "爭議衝突" in best["tags"] or best["cat"] == "娛樂":
             score -= 0.3  # 產品定位：少一點口水（使用者仍可在設定裡選）
+        newest = min(w["age"] for w in grp)  # 同一事件最新那支的時間，有新進展就不算舊
+        if newest > 24:
+            score -= 0.8  # 超過 24 小時的往後排
+        if morning and best["cat"] in ("國際", "財經") and newest <= 12:
+            score += 0.4  # 早上那次：多放隔夜的國際、財經
         news.append(dict(best, cover=cover, score=score, major=False, same=[w["id"] for w in grp[1:9]]))
     news.sort(key=lambda n: -n["score"])
 
