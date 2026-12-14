@@ -87,6 +87,10 @@ ol{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
 .tag.warm{background:transparent;border:1px solid var(--accent);color:var(--accent)}
 .mute{color:var(--sub);font-size:13px}
 .toast{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);z-index:3;background:rgba(0,0,0,.75);color:#fff;border-radius:20px;padding:8px 18px;font-size:15px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+.gesture{display:grid;grid-template-columns:1fr 1.6fr 1fr;grid-template-areas:". up ." "l c r" ". dn .";gap:8px;align-items:center;text-align:center;font-size:14px;line-height:1.35;margin:8px 0 4px}
+.gesture b{display:block;font-size:30px;line-height:1;color:var(--accent)}
+.g-up{grid-area:up}.g-l{grid-area:l}.g-r{grid-area:r}.g-dn{grid-area:dn}
+.g-c{grid-area:c;aspect-ratio:16/9;border:2px solid var(--chipink);border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--sub);font-size:13px}
 .cut{display:flex;align-items:center;gap:8px;color:var(--red);font-size:14px;font-weight:700;margin:2px 0}
 .cut::before,.cut::after{content:"";flex:1;border-top:2px dashed var(--red)}
 .foot{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
@@ -213,16 +217,14 @@ html.big button{font-size:18px}
 </dialog>
 <dialog id="use">
 <div class="dh"><h2>怎麼操作？</h2><button class="dx" id="usex" aria-label="關閉">×</button></div>
-<ul class="how">
-<li>選 10／20／30 分：清單畫一條線，播到那裡自動停</li>
-<li>按「▶ 播放」從頭看，或點任一則從那則開始</li>
-<li>「↻ 換一批」：整份清單換新的</li>
-<li>全螢幕時左右滑：換上一則／下一則</li>
-<li>往上滑：沒興趣，跳過這則</li>
-<li>往下滑：離開全螢幕</li>
-<li>點一下畫面：暫停、進度條</li>
-<li>從主畫面打開時，在最上方往下拉可以更新</li>
-</ul>
+<p class="mute">全螢幕播放時</p>
+<div class="gesture">
+<div class="g-up"><b>↑</b>往上滑<br>沒興趣</div>
+<div class="g-l"><b>←</b>往左滑<br>下一則</div>
+<div class="g-c">點一下<br>暫停／進度</div>
+<div class="g-r"><b>→</b>往右滑<br>上一則</div>
+<div class="g-dn">往下滑<br>離開全螢幕<b>↓</b></div>
+</div>
 <button class="close" id="useclose">知道了</button>
 </dialog>
 <dialog id="ios">
