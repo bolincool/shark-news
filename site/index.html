@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0b2a55">
-<script>try{const t=(JSON.parse(localStorage.getItem("shark"))||{}).theme||"auto";document.documentElement.dataset.theme=t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t}catch(e){}</script>
+<script>try{const v=JSON.parse(localStorage.getItem("shark"))||{},t=v.theme||"auto";if(v.big)document.documentElement.classList.add("big");document.documentElement.dataset.theme=t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t}catch(e){}</script>
 <title>Shark News｜吃飯時間的個人新聞台</title>
 <meta name="description" content="選 10、20、30 分鐘，把 12 家新聞台當天的重點排成你的播放清單。你的關注，讓社會更溫暖。">
 <meta property="og:type" content="website">
@@ -121,6 +121,18 @@ html.pfs-on,html.pfs-on body{overflow:hidden}html.pfs-on .top{z-index:60}
 .fsb{display:flex;align-items:center;gap:10px;padding:0 20px calc(12px + env(safe-area-inset-bottom));font-size:13px}
 .fsb input{flex:1;accent-color:#e0314b;height:28px}
 .fsb button{width:42px;height:42px}.fsb button svg{width:22px;height:22px}
+/* 大字模式 */
+html.big body{font-size:19px}
+html.big .t{font-size:19px;-webkit-line-clamp:4}
+html.big .m,html.big .mute,html.big .sel{font-size:15px}
+html.big .tag{font-size:15px}
+html.big .item{grid-template-columns:116px 1fr}html.big .thumb{width:116px}
+html.big .thumb .n,html.big .thumb .d,html.big .thumb .p{font-size:14px}
+html.big h2{font-size:19px}html.big .slogan{font-size:17px}html.big .today{font-size:15px}
+html.big .story{font-size:clamp(14px,4.05vw,18px)}html.big .foot .heart{font-size:clamp(14px,4.3vw,18px)}
+html.big .ctl button{font-size:20px;height:48px}html.big .shuf{font-size:17px}
+html.big .fst{font-size:19px}html.big .peek b{font-size:clamp(17px,3vw,26px)}
+html.big button{font-size:18px}
 @media (max-width:380px){.item{grid-template-columns:104px 1fr}.thumb{width:104px}.t{font-size:15px}}
 </style>
 </head>
@@ -163,6 +175,7 @@ html.pfs-on,html.pfs-on body{overflow:hidden}html.pfs-on .top{z-index:60}
 <label class="row"><input type="checkbox" id="loop" checked> 無限播放（播完自動接下一輪）</label>
 <label class="row"><input type="checkbox" id="fs" checked> 播放時全螢幕</label>
 <label class="row"><input type="checkbox" id="hidew" checked> 看過的不再出現（有新進展除外）</label>
+<label class="row"><input type="checkbox" id="big"> 大字模式（字體放大，看得更輕鬆）</label>
 <p class="mute" id="winfo"></p>
 <h2>播放速度</h2><div class="row" id="rate"></div>
 <h2>外觀</h2><div class="row" id="theme"></div>
@@ -357,7 +370,7 @@ function draw(){
   $('avoid').replaceChildren(...[['爭議衝突','爭議衝突'],['意外事件','意外事件']].map(([l,v])=>{const b=el('button','',l);b.setAttribute('aria-pressed',avoid.has(v));
     b.onclick=()=>{toggle(avoid,v);if(avoid.has(v))track('少看-'+v);save();draw();rebuild()};return b}),el('span','sel','重大新聞照常播'));
 }
-function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],fs:$('fs').checked,loop:$('loop').checked,hidew:$('hidew').checked,theme,rate}))}catch(e){}}
+function save(){try{localStorage.setItem('shark',JSON.stringify({mins,cats:[...cats],chs:[...chs],avoid:[...avoid],fs:$('fs').checked,loop:$('loop').checked,hidew:$('hidew').checked,theme,rate,big:$('big').checked}))}catch(e){}}
 // 看過的新聞：看超過 20 秒就記下來（只存在這台裝置，保留 7 天）。同一事件的其他台影片也一起略過
 const isWatched=n=>$('hidew').checked&&(watched[n.id]||n.same.some(id=>watched[id]));
 try{watched=JSON.parse(localStorage.getItem('shark-watched'))||{}}catch(e){}
@@ -375,7 +388,7 @@ function applyTheme(){document.documentElement.dataset.theme=theme==='auto'?(dar
 dark.addEventListener&&dark.addEventListener('change',applyTheme);
 try{broken=new Set(JSON.parse(localStorage.getItem('shark-broken'))||[])}catch(e){}
 const saveBroken=()=>{try{localStorage.setItem('shark-broken',JSON.stringify([...broken]))}catch(e){}};
-try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));avoid=new Set(v.avoid||[]);if(v.fs===false)$('fs').checked=false;$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto';rate=v.rate||1}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('shark'));if(v){mins=v.mins;cats=new Set(v.cats.filter(c=>NEWS.some(n=>n.cat===c)));chs=new Set(v.chs.filter(c=>NEWS.some(n=>n.ch===c)));avoid=new Set(v.avoid||[]);if(v.fs===false)$('fs').checked=false;$('loop').checked=v.loop;if(v.hidew===false)$('hidew').checked=false;theme=v.theme||'auto';rate=v.rate||1;$('big').checked=!!v.big}}catch(e){}
 function badInfo(){
   const box=$('badinfo');
   if(!broken.size)return box.replaceChildren();
@@ -416,6 +429,7 @@ function exitFull(){
 }
 $('play').onclick=()=>{if(playing)player.pauseVideo();else{$('player').hidden=false;goFull();if(loaded&&!ending)player.playVideo();else{track('按播放-'+mins+'分鐘');load(ending?0:cur)}}};
 $('fs').onchange=save;
+$('big').onchange=()=>{document.documentElement.classList.toggle('big',$('big').checked);if($('big').checked)track('大字模式');save()};
 $('next').onclick=()=>cur<act-1?playAt(cur+1):roundEnd();
 $('prev').onclick=()=>playAt(Math.max(0,cur-1));
 $('storyx').onclick=()=>$('story').remove(); // 只在這次關掉，重新整理會再出現
