@@ -1,5 +1,5 @@
 # 用 Claude（Haiku，最便宜的型號）看新聞標題：分類、重要度、標記；沒有金鑰或出錯時，保留關鍵字分類
-# 需要環境變數 ANTHROPIC_API_KEY，和套件：pip install anthropic
+# 需要環境變數 ANTHROPIC_API_KEY，和套件：pip install anthropic==2.20.0（版本跟 .github/workflows/update.yml 一致）
 # 分過的影片記在 tools/output/ai_tags.json，下次只分新的，所以每天花費很少
 import json, os, re, sys
 
