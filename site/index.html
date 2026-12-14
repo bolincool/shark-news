@@ -178,7 +178,7 @@ html.big button{font-size:18px}
 <label class="row"><input type="checkbox" id="loop" checked> 無限播放（播完自動接下一輪）</label>
 <label class="row"><input type="checkbox" id="fs" checked> 播放時全螢幕</label>
 <label class="row"><input type="checkbox" id="hidew" checked> 看過的不再出現（有新進展除外）</label>
-<label class="row"><input type="checkbox" id="big"> 大字模式（字體放大，看得更輕鬆）</label>
+<label class="row"><input type="checkbox" id="big"> 大字模式</label>
 <p class="mute" id="winfo"></p>
 <h2>播放速度</h2><div class="row" id="rate"></div>
 <h2>外觀</h2><div class="row" id="theme"></div>
@@ -188,6 +188,7 @@ html.big button{font-size:18px}
 <h2>新聞台</h2><div class="row" id="chs"></div>
 <p class="mute" id="badinfo"></p>
 <button class="howto" id="howto" type="button">清單怎麼排的？</button>
+<button class="howto" id="howuse" type="button">怎麼操作？</button>
 <h2>聯絡我</h2>
 <div class="row contact">
 <a href="mailto:bolincool@gmail.com?subject=Shark%20News%20%E6%84%8F%E8%A6%8B%E5%9B%9E%E9%A5%8B" id="cmail"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>Email</a>
@@ -209,6 +210,20 @@ html.big button{font-size:18px}
 <li>重要、多台報導、多人看、最新的排前面</li>
 </ul>
 <button class="close" id="howclose">知道了</button>
+</dialog>
+<dialog id="use">
+<div class="dh"><h2>怎麼操作？</h2><button class="dx" id="usex" aria-label="關閉">×</button></div>
+<ul class="how">
+<li>選 10／20／30 分：清單畫一條線，播到那裡自動停</li>
+<li>按「▶ 播放」從頭看，或點任一則從那則開始</li>
+<li>「↻ 換一批」：整份清單換新的</li>
+<li>全螢幕時左右滑：換上一則／下一則</li>
+<li>往上滑：沒興趣，跳過這則</li>
+<li>往下滑：離開全螢幕</li>
+<li>點一下畫面：暫停、進度條</li>
+<li>從主畫面打開時，在最上方往下拉可以更新</li>
+</ul>
+<button class="close" id="useclose">知道了</button>
 </dialog>
 <dialog id="ios">
 <div class="dh"><h2 id="iostitle">加到主畫面</h2><button class="dx" id="iosx" aria-label="關閉">×</button></div>
@@ -422,6 +437,8 @@ function badInfo(){
 $('gear').onclick=()=>{badInfo();wInfo();$('dlg').showModal()};
 $('hidew').onchange=()=>{save();rebuild()};
 $('howto').onclick=()=>$('how').showModal();
+$('howuse').onclick=()=>{track('看操作說明');$('use').showModal()};
+$('usex').onclick=$('useclose').onclick=()=>$('use').close();
 $('howclose').onclick=()=>$('how').close();
 $('close').onclick=()=>$('dlg').close();
 $('dlgx').onclick=()=>$('dlg').close();
