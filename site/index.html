@@ -64,7 +64,6 @@ button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#f
 .inst span{flex:1;line-height:1.35}
 .inst button{flex:none;padding:4px 14px;background:var(--on);border-color:var(--on);color:#fff}
 .inst .ix{background:transparent;border:0;color:var(--sub);font-size:20px;padding:4px 8px}
-.ai small{display:block}
 .frame:fullscreen{height:100%;border-radius:0}
 .frame:-webkit-full-screen{height:100%;border-radius:0}
 .skip{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -94,7 +93,6 @@ dialog::backdrop{background:rgba(5,20,30,.55)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
 .ai{width:100%;text-align:left;border:1px dashed var(--btnline);background:var(--soft);padding:10px 12px;margin-top:6px}
 .ai small{display:block;color:var(--sub)}
-.soon{font-size:12px;background:var(--chip);color:var(--chipink);border-radius:4px;padding:0 6px;margin-left:4px}
 .close{width:100%;background:var(--on);color:#fff;border-color:var(--on);height:46px;margin-top:12px}
 a{color:var(--chipink)}
 .howto{width:100%;margin-top:10px}
@@ -170,7 +168,6 @@ html.pfs-on,html.pfs-on body{overflow:hidden}html.pfs-on .top{z-index:60}
 <h2>外觀</h2><div class="row" id="theme"></div>
 <button class="ai" id="inst2" type="button" hidden>📲 加到手機主畫面<small>像 App 一樣，一鍵打開</small></button>
 <h2>我關心的分類</h2><div class="row" id="cats"></div>
-<button class="ai" id="ai" type="button">✨ AI 專屬主題<span class="soon">即將推出</span><small>告訴 AI 你關心什麼，自動排出你的新聞台</small></button>
 <h2>少看這些</h2><div class="row" id="avoid"></div>
 <h2>新聞台</h2><div class="row" id="chs"></div>
 <p class="mute" id="badinfo"></p>
@@ -395,7 +392,6 @@ $('dlgx').onclick=()=>$('dlg').close();
 $('howx').onclick=()=>$('how').close();
 $('pkx').onclick=$('pkdone').onclick=()=>$('pk').close();
 $('pk').addEventListener('close',()=>{{const s=pkKind==='cat'?cats:chs;if(s.size>=opts(pkKind).length)s.clear()}track(pkKind==='cat'?'自訂分類':'自訂新聞台');save();draw();rebuild()});
-$('ai').onclick=()=>{track('想要AI專屬主題');$('ai').querySelector('small').textContent='準備中，謝謝你的期待！'};
 $('loop').onchange=save;
 [['cmail','聯絡-Email'],['cig','聯絡-IG'],['cfb','聯絡-FB'],['coffee','請喝咖啡']].forEach(([i,n])=>$(i).addEventListener('click',()=>track(n)));
 // 全螢幕：Android、電腦、iPad 把播放器（連同我們的滑動手勢層）放大到全螢幕並轉橫向；
