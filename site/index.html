@@ -16,6 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Shark News">
 <meta property="og:image" content="https://bolincool.github.io/shark-news/icon-512.png">
+<link rel="canonical" href="https://bolincool.github.io/shark-news/">
 <style>
 :root{--navy:#0b2a55;--navy2:#123a70;--red:#c8102e;--ink:#0d2330;--sub:#516a78;--line:#d6e1e7;--bg:#eef3f5;--card:#fff;--chip:#e6eef2;--chipink:#0b2a55;--btnline:#bccdd5;--on:#0b2a55;--soft:#f6f9fb;--accent:#2a64b8;color-scheme:light}
 html[data-theme="dark"]{--red:#e0314b;--ink:#e3ebf1;--sub:#93a8b6;--line:#22364a;--bg:#08121d;--card:#111f2e;--chip:#1b3047;--chipink:#cfe1f1;--btnline:#2c4560;--on:#2f6bc0;--soft:#0e1b29;--accent:#5b95e6;color-scheme:dark}
@@ -242,6 +243,12 @@ html.big button{font-size:18px}
 <script src="videos.js"></script>
 <script>
 // 數據追蹤（GoatCounter，免費、不用 Cookie）：填上帳號名稱才會啟用；在自己電腦 localhost 測試時不會計數
+// 貼文連結加 ?ref=threads-01 之類的尾巴，GoatCounter 會把它當成來源；canonical 讓頁面路徑不會因尾巴而分成好幾頁。
+// 不算自己：網址最後加 #me 打開一次（主畫面 App 則是連點頁尾「清單 X 點更新」5 下），這台裝置的造訪就不再計數，再做一次恢復。
+const GC_OFF=()=>{try{return localStorage.getItem('skipgc')==='t'}catch(e){return false}};
+function toggleMe(){try{if(GC_OFF())localStorage.removeItem('skipgc');else localStorage.setItem('skipgc','t')}catch(e){}
+  alert(GC_OFF()?'已設定：這台裝置（這個瀏覽器）的造訪不再計入統計。':'已恢復：這台裝置的造訪會計入統計。')}
+if(location.hash==='#me'){toggleMe();history.replaceState(null,'',location.pathname+location.search)}
 const GOATCOUNTER=location.hostname.endsWith('github.io')?'lazysharkgogo':'';
 if(GOATCOUNTER){const s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.dataset.goatcounter=`https://${GOATCOUNTER}.goatcounter.com/count`;document.head.append(s)}
 const track=name=>{try{window.goatcounter&&goatcounter.count&&goatcounter.count({path:name,title:name,event:true})}catch(e){}};
@@ -506,10 +513,11 @@ window.onYouTubeIframeAPIReady=()=>{
       else if(e.data===0){playing=false;if(cur>=list.length-1)roundEnd();else render()}
       else render();
     },
-    onError:()=>{
+    onError:e=>{
       if(ending)return;
       const i=player.getPlaylistIndex?player.getPlaylistIndex():cur,n=list[i];
-      if(n){broken.add(n.id);saveBroken();track('影片播不了');n.bad=true;note='（有影片無法播放，已略過）';refill()}
+      // 記下錯誤碼和影片：2 網址錯、5 播放器問題、100 影片已刪除或私人、101/150 新聞台不允許嵌入
+      if(n){broken.add(n.id);saveBroken();track('影片播不了-'+(e&&e.data)+'-'+(n.ch||'')+'-'+n.id);n.bad=true;note='（有影片無法播放，已略過）';refill()}
       playing=false;render();
       setTimeout(()=>{const now=player.getPlaylistIndex?player.getPlaylistIndex():i;
         if(now===i&&!playing&&!ending){if(i<act-1)player.nextVideo();else roundEnd()}},800);
@@ -518,6 +526,7 @@ window.onYouTubeIframeAPIReady=()=>{
 };
 {const d=new Date(),w='日一二三四五六'[d.getDay()];$('today').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日 星期${w}`+(typeof VIDEOS_UPDATED==='string'?`｜清單 ${+VIDEOS_UPDATED.slice(11,13)} 點更新`:'')}
 if(typeof VIDEOS_UPDATED==='string')$('upd').textContent='清單 '+(+VIDEOS_UPDATED.slice(11,13))+' 點更新。';
+{let n=0,t=0;$('upd').addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;toggleMe()}})} // 連點 5 下：切換「不算自己」
 // 一鍵加到主畫面：Android／電腦 Chrome 用瀏覽器內建的安裝視窗；iPhone 不允許網頁代按，改跳出步驟說明；已經從主畫面打開就不顯示
 {
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
